@@ -1,0 +1,44 @@
+# Automações do Home Assistant que armam/desarmam o recado de entrega.
+# Presença = Wi-Fi do celular no roteador E GPS do app do HA (os dois precisam concordar que você saiu).
+# Troque os device_tracker pelos seus. O switch vem do discovery MQTT publicado por scripts/recado-mqtt.sh.
+
+- id: recado_entrega_arma
+  alias: "Saída de casa - arma recado de entrega (30 min fora)"
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: device_tracker.celular_wifi
+      from: home
+      to: not_home
+      for: {minutes: 30}
+    - trigger: state
+      entity_id: device_tracker.celular_gps
+      from: home
+      to: not_home
+      for: {minutes: 30}
+  conditions:                     # os DOIS dizem que você está fora
+    - condition: state
+      entity_id: device_tracker.celular_wifi
+      state: not_home
+    - condition: state
+      entity_id: device_tracker.celular_gps
+      state: not_home
+  actions:
+    - action: switch.turn_on
+      target: {entity_id: switch.asterisk_pbx_da_casa_recado_de_entrega}
+
+- id: recado_entrega_desarma
+  alias: "Chegada em casa - desarma recado de entrega"
+  mode: single
+  triggers:                       # qualquer um dos dois basta para desarmar
+    - trigger: state
+      entity_id: device_tracker.celular_wifi
+      from: not_home
+      to: home
+    - trigger: state
+      entity_id: device_tracker.celular_gps
+      from: not_home
+      to: home
+  actions:
+    - action: switch.turn_off
+      target: {entity_id: switch.asterisk_pbx_da_casa_recado_de_entrega}

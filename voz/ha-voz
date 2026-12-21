@@ -1,0 +1,17 @@
+#!/bin/bash
+# ha-voz <acao> <entity_id> — controle da casa pelo ramal 200 (o assistente por voz só mexe na casa por aqui).
+# acao: on|off|toggle|estado. Domínios permitidos: switch light scene script media_player fan cover climate.
+# Bloqueia entidades de infraestrutura (regex HA_BLOQUEIO) e tudo que tiver "NÃO DESLIGAR" no nome.
+# Configuração em ~/.config/ha-voz.env (fora do git): HA_URL, HA_TOKEN, HA_BLOQUEIO.
+. ~/.config/ha-voz.env
+A=$1; E=$2; H=${HA_URL:?defina HA_URL}; T=${HA_TOKEN:?defina HA_TOKEN}
+BLOQ=${HA_BLOQUEIO:-'NÃO DESLIGAR|roteador|servidor|nobreak'}
+[[ "$E" =~ ^(switch|light|scene|script|media_player|fan|cover|climate)\.[a-z0-9_]+$ ]] || { echo "entidade não permitida: $E"; exit 1; }
+N=$(curl -s -m 10 -H "Authorization: Bearer $T" $H/api/states/$E | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("state","?"),"|",d["attributes"].get("friendly_name",""))' 2>/dev/null)
+[ "$A" = estado ] && { echo "$E $N"; exit 0; }
+if echo "$E $N" | grep -qiE "$BLOQ"; then echo "bloqueado (infra): $E $N"; exit 1; fi
+D=${E%%.*}; case "$A" in on) S=turn_on;; off) S=turn_off;; toggle) S=toggle;; *) echo "ação inválida"; exit 1;; esac
+[ "$D" = scene ] && S=turn_on; [ "$D" = script ] && [ "$A" = off ] && { echo "script: use o script de desligar"; exit 1; }
+[ "$D" = script ] && S=turn_on
+c=$(curl -s -m 20 -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d "{\"entity_id\":\"$E\"}" $H/api/services/$D/$S -o /dev/null -w "%{http_code}")
+echo "$E $S -> HTTP $c"; mkdir -p ~/.local/state/voz; echo "$(date '+%F %T') ha-voz $A $E -> $c" >> ~/.local/state/voz/voz.log

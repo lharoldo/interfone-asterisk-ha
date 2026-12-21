@@ -1,0 +1,21 @@
+#!/bin/bash
+# assistente-voz — ponte do ramal 200 para um assistente LLM de linha de comando.
+# Roda no host do assistente, chamado por SSH com command= forçado (ver assistente-voz-ssh).
+# Uso: assistente-voz <id-da-ligacao>   ; pergunta no stdin, resposta (texto curto, sem markdown) no stdout.
+#
+# LLM_CMD = qualquer CLI de assistente LLM que leia a pergunta no stdin e responda no stdout.
+#   Ele deve receber DIRETRIZES-VOZ.md como prompt de sistema e ter as ferramentas restritas
+#   (só leitura + ha-voz + voz-anota). A variável CHAMADA_ID permite manter o contexto da mesma ligação.
+#   Configure em ~/.config/assistente-voz.env (fora do git), ex.: LLM_CMD="meu-llm --system-prompt-file ~/voz/DIRETRIZES-VOZ.md"
+ID=$(echo "$1" | tr -cd 'a-zA-Z0-9.-' | cut -c1-40); [ -z "$ID" ] && exit 1
+Q=$(head -c 2000); [ -z "$Q" ] && exit 0
+export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/bin:/usr/bin:/bin
+[ -f ~/.config/assistente-voz.env ] && . ~/.config/assistente-voz.env
+: "${LLM_CMD:?defina LLM_CMD em ~/.config/assistente-voz.env}"
+D=~/.local/state/voz; mkdir -p $D; LOG=$D/voz.log
+export CHAMADA_ID=$ID
+echo "$(date '+%F %T') [$ID] P: $Q" >> $LOG
+R=$(printf '%s' "$Q" | timeout 90 $LLM_CMD 2>>$LOG)
+[ -z "$R" ] && R="Desculpe, não consegui responder agora."
+echo "$(date '+%F %T') [$ID] R: $R" >> $LOG
+echo "$R"

@@ -1,0 +1,4 @@
+#!/bin/bash
+# Forced command da chave SSH do servidor Asterisk: só permite "assistente-voz <id>".
+# authorized_keys:  command="~/bin/assistente-voz-ssh",no-pty,no-port-forwarding,no-agent-forwarding ssh-ed25519 AAAA... asterisk
+exec ~/bin/assistente-voz "$(echo "$SSH_ORIGINAL_COMMAND" | awk '{print $1}')"

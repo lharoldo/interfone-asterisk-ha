@@ -1,0 +1,18 @@
+# configuração local com senhas/tokens
+.env
+*.env
+!.env.example
+pjsip_auth.conf
+
+# áudio gerado (pode conter endereço falado)
+*.wav
+*.mp3
+
+# backups do ATA (contêm senhas SIP)
+kap-backup/
+*.cfg
+
+# Python / logs
+__pycache__/
+*.pyc
+*.log

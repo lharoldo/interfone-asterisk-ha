@@ -1,0 +1,8 @@
+[Unit]
+Description=Whisper STT do ramal 200 (assistente por voz)
+After=network.target
+[Service]
+ExecStart=/opt/voz/bin/python /opt/voz/stt-server.py
+Restart=always
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=Chave Recado de entrega (HA/MQTT -> Asterisk AstDB)
+After=network-online.target asterisk.service
+[Service]
+ExecStart=/usr/local/bin/recado-mqtt.sh
+Restart=always
+RestartSec=10
+[Install]
+WantedBy=multi-user.target

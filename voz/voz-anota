@@ -1,0 +1,5 @@
+#!/bin/bash
+# voz-anota "<texto>" — o que o assistente não pode fazer por voz vira pendência num arquivo, para depois.
+F=~/.local/state/voz/PEDIDOS-DA-VOZ.md; mkdir -p "$(dirname $F)"
+[ -f $F ] || echo "# Pedidos feitos por voz (ramal 200) — revisar e executar/riscar" > $F
+echo "- [ ] $(date '+%d/%m %H:%M') — $*" >> $F; echo "anotado"
